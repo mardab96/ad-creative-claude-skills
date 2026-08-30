@@ -1,0 +1,3 @@
+variant,impressions,link_clicks,conversions
+control,400000,5000,65
+hook H outcome led,400000,5000,95

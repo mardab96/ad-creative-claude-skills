@@ -1,0 +1,3 @@
+variant,impressions,link_clicks,conversions,spend
+control,8000000,100000,5000,130000.00
+hook F proof led,8000000,100000,5300,132500.00
