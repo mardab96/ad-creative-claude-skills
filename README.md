@@ -1,5 +1,7 @@
 # 16 Claude Skills for Ad Creative
 
+Full guide: [16 Claude Skills for Ad Creative](https://adlume.co/blog/ad-creative-claude-skills/) on the AdLume blog.
+
 A pack of 16 production-ready Claude Skills for the creative half of paid
 media: writing search and social copy, writing and ranking video hooks,
 checking claims before launch, and reading whether a creative is tired, a test
