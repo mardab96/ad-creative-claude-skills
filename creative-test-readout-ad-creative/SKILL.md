@@ -5,8 +5,8 @@ description: Reads a finished creative test across two or more variants and says
 
 # Creative Test Readout
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 
 Most creative tests end in a tie and get reported as a win. That is how a
 programme spends a quarter rolling out differences that were never there.
@@ -26,10 +26,17 @@ to check whether the test can ever become readable at current spend.
 - The test window as start and end dates.
 - Whether any creative, budget or audience change happened inside the window.
 - Which conversion action counted, primary only or a real-money subset.
+- For the helper's default CVR significance test: a deduplicated, binary
+  outcome per link click. Platform event totals may be fractional or exceed
+  clicks; that is valid event reporting, but it is not a binomial CVR input.
+  Use `--metric ctr` for CTR or obtain a deduplicated outcome export.
 - Impressions per variant, needed for `test.impression_share_skew`, and whether
   the variants co-existed in one ad set or ran as a real split.
 - Which Advantage+ creative enhancements were enabled on the ads, or a
   statement that nobody knows.
+- The complete live-ad list for the ad set and an angle sentence for each ad
+  when the step-12 coverage check is requested. Without it, that check is
+  `needs_data` and does not change the test result.
 
 ## Analysis workflow
 
@@ -63,12 +70,16 @@ to check whether the test can ever become readable at current spend.
    than merely noisy and it is void: report no gap, name the skew, and stop.
    No conversion count repairs this, so this check comes before the arithmetic,
    not after it.
-7. Run `../scripts/test_readout.py` over the variant CSV. It reports, per
-   variant, whether it clears `test.volume_floor` and `test.click_floor`, the
-   relative gap against the control, and whether that gap clears
-   `test.material_gap`. It also prints the minimum detectable difference at
-   each variant's own sample size for `test.statistical_gate`, so the gate is
-   read rather than trusted. Do not compute any of this by eye.
+7. Run `../scripts/test_readout.py` over the variant CSV. Its default CVR
+   significance arithmetic requires one deduplicated binary outcome per click;
+   if event counts do not meet that model, it returns `needs_data` rather than
+   calling valid event reporting impossible. Use `--metric ctr` when CTR is
+   the declared rate. It reports, per variant, whether it clears
+   `test.volume_floor` and `test.click_floor`, the relative gap against the
+   control, and whether that gap clears `test.material_gap`. It also prints
+   the minimum detectable difference at each variant's own sample size for
+   `test.statistical_gate`, so the gate is read rather than trusted. Do not
+   compute any of this by eye.
 8. Drop any variant under `test.volume_floor` out of the winner comparison. It
    can still be reported, but at `low` confidence under the confidence scale,
    and it cannot win.
@@ -108,8 +119,8 @@ to check whether the test can ever become readable at current spend.
   of delivery is too thin for a like-for-like comparison, so it leaves the
   winner comparison and the row names the floor that moved it.
 - Any verdict arriving from the `early.*` block: it does not enter this readout.
-  Under blocking rule 10 in `../AGENTS.md`, everything in that block is `low` by
-  definition and is a cheap decision on creatives that will never reach
+  Everything in that block is `low` by definition and may not be promoted. It
+  is a cheap decision on creatives that will never reach
   `test.volume_floor`, so an early hook or cost verdict is not a variant result,
   is never compared against a control here, and does not become a finding
   because it was repeated across a batch. Where somebody offers one as a test
@@ -180,10 +191,10 @@ does not bite. The ad set holds 3 distinct live angles once
 `coverage.angle_distinctness` is applied, at `coverage.angles_per_ad_set`, so no
 coverage cap fires.
 
-Delivery first. C is out of the comparison before any arithmetic, on
-`test.one_change_rule` and on 9 conversions against `test.volume_floor`, so the
-skew check runs across A and B, which total 508,000 impressions. A holds 51.2
-per cent and B 48.8 per cent, both clear of `test.impression_share_skew`, so
+Delivery first. C is out of the comparison before any arithmetic because it
+changes both hook and image, violating `test.one_change_rule`. The skew check
+runs across A and B, which total 508,000 impressions. A holds 51.2 per cent
+and B 48.8 per cent, both clear of `test.impression_share_skew`, so
 the comparison is readable rather than void.
 
 `../scripts/test_readout.py` output: A converts at 62 over 1,240, which is 5.00
@@ -198,8 +209,8 @@ Declined: B is not named the winner, and the readout says which gates it
 failed rather than reporting a bare tie. It failed both, which is the least
 ambiguous outcome available here: the difference is neither big enough to act
 on nor big enough to be sure it exists, so more sample would not rescue this
-particular pair. Variant C is refused entirely, on the two counts above; even a
-large gap on C would be unusable.
+particular pair. Variant C is refused because it changes two elements; its
+volume does not determine the ordering of the skew check.
 
 Output: "Tie. Failed `test.material_gap` and `test.statistical_gate`." A and B
 rows are `export` at `medium` confidence, not `high`: they co-existed in one ad

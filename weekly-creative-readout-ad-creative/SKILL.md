@@ -5,8 +5,8 @@ description: Assembles the Monday creative readout from the other skills' output
 
 # Weekly Creative Readout
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 
 This is the only composing skill in the pack. It runs no new arithmetic and
 issues no diagnosis of its own; it collects verdicts, resolves conflicts

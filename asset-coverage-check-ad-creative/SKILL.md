@@ -5,8 +5,8 @@ description: Counts what is actually live in an ad set, distinct angles, formats
 
 # Asset Coverage Check
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 
 A coverage gap is a supply problem, not a performance problem. An ad set that
 never had enough distinct material cannot produce a readable result, so every
@@ -38,10 +38,12 @@ about the spend that is running today.
   in particular, and the date any of them changed
   (`test.creative_enhancements_rule`).
 - For search assets, the headline and description counts per ad group.
+- The stated analysis window and spend per live ad in that window. Without
+  both, `Share of spend on old creatives` is `needs_data`.
 
 ## Analysis workflow
 
-1. Count creatives using the denominator in `thresholds.md`: one ad ID with its
+1. Count creatives using the denominator in `ad-creative-thresholds.md`: one ad ID with its
    own creative and its own delivery. Two ads sharing an image with different
    copy count as two. Reject any count supplied as concepts or file names.
 2. Group the live creatives by angle, written as a sentence naming the argument

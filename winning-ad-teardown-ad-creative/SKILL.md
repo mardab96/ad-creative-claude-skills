@@ -5,8 +5,8 @@ description: Takes one named ad, your own top performer or a competitor ad pulle
 
 # Winning Ad Teardown
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 The output is a pattern with an explicit transferability verdict, not praise for
 an ad somebody already likes.
 
@@ -24,8 +24,10 @@ production slots, use `creative-brief-from-account-data-ad-creative`.
 - The ad itself: image or video, headline, primary text, call to action button,
   and the destination URL.
 - Its source: own account, or a public ad library with the library page cited.
-- For an own ad: spend, impressions, link CTR, conversions and the live dates,
-  so the claim that it won can be tested.
+- For an own ad: spend, impressions, link CTR, conversions and live dates,
+  plus the same relevant metric for the named next-best ad or control. State
+  whether allocation was a real split; without it, confidence cannot exceed
+  `medium`.
 - For a competitor ad: first seen and last seen dates only, nothing else is
   available.
 - The audience and offer the ad ran against, where known.
@@ -84,7 +86,8 @@ production slots, use `creative-brief-from-account-data-ad-creative`.
 ## Decision rules
 
 - Own ad clearing volume, runtime and gap: `ship` the pattern into the next
-  round, confidence `high`.
+  round. Confidence is `high` only with a real split; co-delivered ads are
+  capped at `medium` because allocation is not random.
 - Own ad under `test.volume_floor`: `monitor` and name a read date. Confidence is
   `low` whatever else is in place.
 - Competitor ad, or any ad below `teardown.observation_floor`, or any ad whose

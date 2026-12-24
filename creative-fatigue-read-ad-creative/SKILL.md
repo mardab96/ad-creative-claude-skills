@@ -5,8 +5,8 @@ description: Decides whether one long-running creative is genuinely tired, or wh
 
 # Creative Fatigue Read
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 
 Fatigue is the most over-used word in creative reporting. Most ads called tired
 are being served to a smaller audience, or into a more expensive auction, and
@@ -21,14 +21,13 @@ actually caused by the creative.
 
 ## Required input
 
-- A daily export for that one ad ID: date, impressions, reach, link clicks,
-  spend. Reach is required for both windows and impressions cannot stand in for
-  it. Daily reach summed across each window runs the frequency signals; where
-  the platform reports deduplicated reach for the window, use that and say which
-  of the two you used, since only the deduplicated figure supports the new-reach
-  reading below.
-- The reach the creative had already accumulated before the prior window opens,
-  where the export can give it, since new reach cannot be computed without it.
+- A daily export for that one ad ID: date, impressions, link clicks and spend,
+  plus the platform's deduplicated reach for each comparison window. Daily
+  reach must not be summed to make a window-frequency denominator.
+- An explicit platform report of people newly reached in each comparison window
+  if `fatigue.saturation_flag` is to be read. A window-reach total and a prior
+  accumulated-reach total cannot derive new reach; without the explicit measure,
+  saturation is `needs_data`.
 - Placement breakdown for the same dates, or a statement that placements did
   not change.
 - The date of the last creative edit on that ad.
@@ -68,16 +67,13 @@ actually caused by the creative.
    figure is link CTR as defined in the denominators table, and confirming the
    change is in the rate rather than the click count. Without this one there is
    no fatigue verdict to reach, whatever else moved.
-7. Read all three candidate second signals from the same export and the same
-   two windows, since which one discriminates depends on the audience.
-   `fatigue.frequency_rise_flag` is the relative move and is the one that works
-   on retargeting and any small pool. `fatigue.saturation_flag` is the new
-   reach decline and is the one that works on broad prospecting; compute new
-   reach as window reach minus the reach the creative already had, and where the
-   export cannot give that figure, say so in the output and fall back to
-   `fatigue.frequency_ceiling`. Read `fatigue.frequency_ceiling` windowed, for
-   the same window as the CTR you just used, and reject any lifetime frequency
-   figure outright.
+7. Read the candidate second signals from the same export and the same two
+   windows. `fatigue.frequency_rise_flag` is the relative move and is the one
+   that works on retargeting and any small pool. `fatigue.saturation_flag`
+   needs an explicit new-reach measure from the platform for each window; do
+   not subtract overlapping reach totals. If it is absent, label saturation
+   `needs_data` and use only the separately windowed
+   `fatigue.frequency_ceiling`.
 8. Apply `fatigue.verdict_rule` as revised: the CTR decline plus at least one of
    those three, inside the same window, both windows above the volume floor.
    Then apply its void condition. Where the only second signal is
@@ -137,7 +133,7 @@ result and which second signal fired or failed to.
 |---|---|---|---|---|---|---|---|
 
 This is the pack's time-series skill, so it labels confidence on the
-time-series conditions in `../references/output-standard.md` rather than on the
+time-series conditions in `../references/ad-creative-output-standard.md` rather than on the
 comparison ones, and it can reach `high`. Those conditions, stated here so a row
 can be checked rather than trusted: the signals came from an export, both
 windows were set by `fatigue.window` and are stated as dates, both windows clear

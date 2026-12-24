@@ -5,8 +5,8 @@ description: Turns a pasted ad-level performance export into the brief for the n
 
 # Creative Brief From Account Data
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 Input is an export, output is a brief a designer or copywriter can build from
 without asking a follow-up question.
 
@@ -34,10 +34,12 @@ next production round. If nobody is waiting to build anything, it is that skill.
 
 ## Required input
 
-- An ad-level export covering at least `test.min_runtime`: ad name or ID, spend,
-  impressions, link clicks, link CTR, conversions, cost per conversion, and the
-  first date the ad served.
-- The creative itself, or a description of each ad's hook, offer and format.
+- An ad-level export covering at least `test.min_runtime`: ad name or ID, ad-set
+  membership, current live status, spend, impressions, link clicks, link CTR,
+  conversions, cost per conversion, and the first date the ad served.
+- The creative itself, or an angle sentence plus hook, offer and format for
+  every ad in the complete live set. Without complete live status and angle
+  coverage, the supply findings in step 6 are `needs_data`.
 - The objective the campaign optimises toward, and which conversion action
   counts as primary.
 - Any creative or budget change made inside the window, with dates.
@@ -57,7 +59,7 @@ next production round. If nobody is waiting to build anything, it is that skill.
    concentrated for a like-for-like comparison, so the ad may appear as context
    but not inside the ranking the brief is built from.
 2. Label each ad with its angle stated as a sentence, its offer and its format.
-   Use the definitions of creative and angle fixed in `thresholds.md`.
+   Use the definitions of creative and angle fixed in `ad-creative-thresholds.md`.
 3. Rank on the objective's own metric, not on CTR, and record which metric you
    ranked on. `reporting.no_view_through_in_ctr` explains why a CTR ranking can
    invert a conversion ranking.
@@ -105,9 +107,9 @@ next production round. If nobody is waiting to build anything, it is that skill.
   comparison and `test.material_gap` is not read against it here, so a brief
   written from this skill and a readout written from the money keys reach the
   same verdict on the same gap.
-- Any verdict arriving from the `early.*` block: it is not a brief input. Under
-  blocking rule 10 in `../AGENTS.md`, everything in that block is `low` by
-  definition, exists to give a decision on creatives that will never reach
+- Any verdict arriving from the `early.*` block: it is not a brief input.
+  Everything in that block is `low` by definition and may not be promoted. It
+  exists to give a decision on creatives that will never reach
   `test.volume_floor`, and does not become evidence by being repeated. A
   creative cut on `early.hook_rate` or `early.cost_multiple` may be named as
   context, and its angle goes back on the untested list; it never enters the
@@ -173,9 +175,9 @@ because only two live angles clear `coverage.angles_per_ad_set`, one format
 extension of founder story into video. Declined: a "saves 37 per cent versus an
 agency" line, because no source was supplied for the figure. Also declined as an
 input: two further ads, both of which did deliver, were cut last week on
-`early.cost_multiple`, and those verdicts stay out of the ranking under blocking
-rule 10 in `../AGENTS.md`. Their angles go back on the untested list rather than
-into the brief as arguments that failed.
+`early.cost_multiple`, and those verdicts stay out of the ranking, because
+early verdicts are `low` by definition and may not be promoted. Their angles go
+back on the untested list rather than into the brief as arguments that failed.
 
 ## Guardrails
 

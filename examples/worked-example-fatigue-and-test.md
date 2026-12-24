@@ -5,7 +5,7 @@ is chosen because the obvious answer is the wrong one, which is the only kind
 of example worth shipping. All account data here is invented for illustration.
 
 Every number below is reproducible: the commands are exactly what produced the
-output, and the thresholds are the ones in `../references/thresholds.md`. Both
+output, and the thresholds are the ones in `../references/ad-creative-thresholds.md`. Both
 scripts read that file at run time and print the values they resolved, so a
 number changed there changes the output rather than leaving the script quietly
 disagreeing with its own documentation.

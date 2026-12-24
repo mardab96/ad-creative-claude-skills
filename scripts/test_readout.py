@@ -6,7 +6,7 @@ stops there. It does not name a winner, because naming a winner is a judgement
 about whether the changed element explains the gap, and that belongs in the
 skill where a human can argue with it.
 
-Thresholds it reads, all defined in `references/thresholds.md`. The KEY is
+Thresholds it reads, all defined in `references/ad-creative-thresholds.md`. The KEY is
 named here and the VALUE is not, deliberately: a number typed into this
 docstring is a second copy that drifts from the file the moment somebody edits
 one and not the other. Every run prints the values it resolved, on the
@@ -101,9 +101,9 @@ from statistics import NormalDist
 REQUIRED = ["variant", "impressions", "link_clicks", "conversions"]
 OPTIONAL = ["spend"]
 
-THRESHOLDS_FILE = Path(__file__).resolve().parents[1] / "references" / "thresholds.md"
+THRESHOLDS_FILE = Path(__file__).resolve().parents[1] / "references" / "ad-creative-thresholds.md"
 
-# The only numbers defined in this file rather than read from thresholds.md.
+# The only numbers defined in this file rather than read from ad-creative-thresholds.md.
 # They are not thresholds, they are the normal-distribution critical values
 # that correspond to whatever confidence level test.statistical_gate names, and
 # the level is checked against this table at run time.
@@ -200,7 +200,7 @@ def load(path: str) -> tuple[list[dict], bool]:
     defaulted to zero. A zero spend and an unsupplied spend produce very
     different cost per acquisition figures and only one of them is a fact.
     """
-    with open(path, newline="", encoding="utf-8") as handle:
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         fields = reader.fieldnames or []
         missing = [c for c in REQUIRED if c not in fields]
@@ -209,7 +209,20 @@ def load(path: str) -> tuple[list[dict], bool]:
         has_spend = "spend" in fields
         rows = []
         for line_no, raw in enumerate(reader, start=2):
+            label = (raw["variant"] or "").strip().casefold()
+            if label in {"total", "totals", "grand total"} or label.startswith("total:"):
+                # The export's own sum is not a variant; counted as one it adds a
+                # comparison and moves the critical value for every real variant.
+                print(f"NOTE: totals row left out: row {line_no}", file=sys.stderr)
+                continue
             try:
+                for key in ("impressions", "link_clicks"):
+                    # "45.123" is 45123 in a European export and 45.123 to float().
+                    if re.fullmatch(r"\d{1,3}(\.\d{3})+", (raw[key] or "").strip()):
+                        raise ValueError(
+                            f"{key} {raw[key].strip()} looks like a thousands "
+                            "separator; export without separators"
+                        )
                 row = {
                     "variant": (raw["variant"] or "").strip(),
                     "impressions": float(raw["impressions"]),
@@ -217,6 +230,19 @@ def load(path: str) -> tuple[list[dict], bool]:
                     "conversions": float(raw["conversions"]),
                     "spend": None,
                 }
+                if not row["variant"]:
+                    raise ValueError("variant is blank")
+                for key in ("impressions", "link_clicks", "conversions"):
+                    if not math.isfinite(row[key]) or row[key] < 0:
+                        raise ValueError(f"{key} must be a finite non-negative number")
+                if row["link_clicks"] > row["impressions"]:
+                    raise ValueError("link_clicks cannot exceed impressions")
+                if row["conversions"] > row["link_clicks"]:
+                    # Platform events can exceed clicks or be fractional; that
+                    # is valid event reporting, but not a binomial CVR input.
+                    row["cvr_binomial_compatible"] = False
+                else:
+                    row["cvr_binomial_compatible"] = True
                 if has_spend:
                     cell = (raw.get("spend") or "").strip()
                     if cell == "":
@@ -226,11 +252,20 @@ def load(path: str) -> tuple[list[dict], bool]:
                             "a zero"
                         )
                     row["spend"] = float(cell)
+                    if not math.isfinite(row["spend"]) or row["spend"] < 0:
+                        raise ValueError("spend must be a finite non-negative number")
                 rows.append(row)
             except (ValueError, TypeError) as exc:
                 raise SystemExit(f"row {line_no}: {exc}") from exc
     if len(rows) < 2:
         raise SystemExit("a test needs at least two variants")
+    names = [row["variant"] for row in rows]
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise SystemExit(
+            f"variant on more than one row: {', '.join(repeated)}. Sum each "
+            "variant into one row for the whole test period first"
+        )
     return rows, has_spend
 
 
@@ -339,6 +374,18 @@ def main() -> int:
 
     rows, has_spend = load(args.csv_path)
     metric = args.metric
+    if metric == "cvr":
+        incompatible = [
+            row["variant"] for row in rows if not row["cvr_binomial_compatible"]
+        ]
+        if incompatible:
+            print(
+                "needs_data: CVR significance uses a unique binary-success model "
+                "(at most one counted outcome per click). These exports contain "
+                "event counts above clicks: " + ", ".join(incompatible) + ". "
+                "Use CTR here or supply a deduplicated binary-outcome export."
+            )
+            return 2
     floor_key = "test.click_floor" if metric == "ctr" else "test.volume_floor"
     floor = click_floor if metric == "ctr" else volume_floor
     floor_field = "link_clicks" if metric == "ctr" else "conversions"
@@ -620,13 +667,18 @@ def main() -> int:
                     f"test.statistical_gate, money.relevance_floor NOT COMPUTABLE"
                 )
                 money_blocked.append(row["variant"])
-            elif delta <= -relevance_floor:
+            elif delta <= -relevance_floor and direction == "ahead":
                 verdict = (
-                    f"{direction} of control: clears test.material_gap, "
+                    f"ahead of control: clears test.material_gap, "
                     f"test.statistical_gate AND money.relevance_floor"
                 )
-                if direction == "ahead":
-                    budget_moves.append((row["variant"], delta))
+                budget_moves.append((row["variant"], delta))
+            elif delta <= -relevance_floor:
+                verdict = (
+                    f"behind on rate despite being {abs(delta) * 100:.1f}% cheaper per "
+                    "acquisition: conflicting metrics; no budget move supported"
+                )
+                money_failed.append(row["variant"])
             elif delta >= relevance_floor:
                 verdict = (
                     f"{direction} on rate, FAILS money.relevance_floor: costs "

@@ -12,7 +12,7 @@ script is deterministic. So:
     asserted equal;
   - the minimum detectable difference is recomputed from the pooled standard
     error and compared with what the script printed;
-  - the thresholds are re-parsed here from `references/thresholds.md` and
+  - the thresholds are re-parsed here from `references/ad-creative-thresholds.md` and
     asserted equal to the values written into THIS file, so that a value
     changed in the thresholds file turns this suite red rather than silently
     changing both the script and its test together.
@@ -30,8 +30,10 @@ from __future__ import annotations
 import csv
 import math
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +48,7 @@ TEST_SKEW = EX / "sample-test-skewed-delivery.csv"
 TEST_MONEY = EX / "sample-test-money-winner.csv"
 TEST_NO_SPEND = EX / "sample-test-no-spend.csv"
 WORKED = EX / "worked-example-fatigue-and-test.md"
-THRESHOLDS = ROOT / "references" / "thresholds.md"
+THRESHOLDS = ROOT / "references" / "ad-creative-thresholds.md"
 
 Z_95 = 1.959964
 
@@ -105,7 +107,7 @@ def read(path: Path) -> list[dict]:
 # Both scripts parse this file at run time. If they only agreed with each other
 # the pack's central claim would be untestable, so this block re-parses the
 # file independently and asserts the values are the ones this suite was written
-# against. Changing a number in thresholds.md turns this red on purpose: the
+# against. Changing a number in ad-creative-thresholds.md turns this red on purpose: the
 # maintainer must then update the expectations here and re-run the examples.
 
 def parse_thresholds(path: Path) -> dict[str, str]:
@@ -156,13 +158,13 @@ for (key, index), expected in EXPECTED.items():
     got = number(cells, key, index)
     check(
         got == expected,
-        f"thresholds.md {key}[{index}] reads {got}, this suite and the worked "
+        f"ad-creative-thresholds.md {key}[{index}] reads {got}, this suite and the worked "
         f"example were written against {expected}",
     )
 
 # --- 0b. No script may restate a threshold VALUE in its own docstring --------
 #
-# The pack's rule is that a value lives in thresholds.md and everything else
+# The pack's rule is that a value lives in ad-creative-thresholds.md and everything else
 # cites the key. A number typed into a docstring is a second copy, and the two
 # drift the moment one is edited: that is exactly how test.volume_floor came to
 # say 100 across a fortnight while every script applied 50. This gate is
@@ -203,7 +205,7 @@ for script in [ROOT / "scripts" / "test_readout.py", ROOT / "scripts" / "fatigue
                 f"{script.name} restates the value of `{key}` in its docstring "
                 f"as {rendering!r}. Name the key and let the run-time "
                 f"`resolved:` line carry the number, or the docstring and "
-                f"thresholds.md will disagree without either looking wrong.",
+                f"ad-creative-thresholds.md will disagree without either looking wrong.",
             )
 
 # And the scripts must resolve the same values, printed in their own header.
@@ -235,17 +237,32 @@ for fragment in [
     check(fragment in resolved_test, f"test_readout.py did not resolve {fragment}")
 
 # A missing thresholds file must stop the run loudly, not fall back to a default.
-moved = ROOT / "references" / ".thresholds-selftest-moved.md"
-THRESHOLDS.rename(moved)
-try:
-    code, out = run(["scripts/test_readout.py", str(TEST)])
+# This runs against a throwaway copy of the two scripts, never by moving the real
+# references/ad-creative-thresholds.md. That file is read at the same moment by
+# validate-skills.py and by any second run of this suite in the same folder; an
+# earlier version of this block renamed it for a few seconds and made both fail
+# at random. Each script finds its thresholds through its own location, so the
+# copy in the throwaway folder looks for the file there and cannot see the real one.
+with tempfile.TemporaryDirectory(prefix="ad-creative-selftest-") as _iso_dir:
+    _iso = Path(_iso_dir)
+    (_iso / "scripts").mkdir()
+    (_iso / "references").mkdir()
+    for _name in ("test_readout.py", "fatigue_curve.py"):
+        shutil.copy2(ROOT / "scripts" / _name, _iso / "scripts" / _name)
+
+    def run_without_thresholds(script: str, csv_path: Path) -> tuple[int, str]:
+        proc = subprocess.run(
+            [sys.executable, str(_iso / "scripts" / script), str(csv_path)],
+            cwd=_iso, capture_output=True, text=True,
+        )
+        return proc.returncode, proc.stdout + proc.stderr
+
+    code, out = run_without_thresholds("test_readout.py", TEST)
     check(code != 0, "test_readout.py ran without a thresholds file")
     check("cannot read thresholds file" in out, "test_readout.py did not name the missing thresholds file")
-    code, out = run(["scripts/fatigue_curve.py", str(DAILY)])
+    code, out = run_without_thresholds("fatigue_curve.py", DAILY)
     check(code != 0, "fatigue_curve.py ran without a thresholds file")
     check("cannot read thresholds file" in out, "fatigue_curve.py did not name the missing thresholds file")
-finally:
-    moved.rename(THRESHOLDS)
 
 
 # --- 0c. AGENTS.md's "Where the arithmetic lives" list must match reality ----
@@ -399,15 +416,13 @@ if printed_spend:
 
 # --- 2. The fatigue refusal paths must refuse, and not look like a pass ------
 
-short = EX / ".selftest-short.csv"
-short.write_text("".join(DAILY.read_text(encoding="utf-8").splitlines(keepends=True)[:16]), encoding="utf-8")
-try:
+with tempfile.TemporaryDirectory(prefix="ad-creative-selftest-") as _tmp:
+    short = Path(_tmp) / "short.csv"
+    short.write_text("".join(DAILY.read_text(encoding="utf-8").splitlines(keepends=True)[:16]), encoding="utf-8")
     code, out = run(["scripts/fatigue_curve.py", str(short)])
     check(code == 2, f"truncated input exited {code}, expected 2")
     check("INCONCLUSIVE" in out, "truncated input did not say INCONCLUSIVE")
     check("FIRED" not in out, "truncated input produced a signal it cannot compute")
-finally:
-    short.unlink(missing_ok=True)
 
 # fatigue.volume_floor: rates that would fire two signals, on volume that
 # forbids any signal from firing at all.
@@ -999,14 +1014,14 @@ check(
 # show, so the silent version of this bug recommends a budget move on missing
 # data.
 
-blank = EX / ".selftest-blank-spend.csv"
-blank.write_text(
-    "variant,impressions,link_clicks,conversions,spend\n"
-    "control,400000,5000,65,6500.00\n"
-    "hook H outcome led,400000,5000,95,\n",
-    encoding="utf-8",
-)
-try:
+with tempfile.TemporaryDirectory(prefix="ad-creative-selftest-") as _tmp:
+    blank = Path(_tmp) / "blank-spend.csv"
+    blank.write_text(
+        "variant,impressions,link_clicks,conversions,spend\n"
+        "control,400000,5000,65,6500.00\n"
+        "hook H outcome led,400000,5000,95,\n",
+        encoding="utf-8",
+    )
     code, out = run(["scripts/test_readout.py", str(blank)])
     check(code != 0, f"a blank spend cell was accepted, exit {code}")
     check(
@@ -1018,8 +1033,25 @@ try:
         "BUDGET MOVE SUPPORTED" not in out,
         "a budget move was recommended off a blank spend cell",
     )
-finally:
-    blank.unlink(missing_ok=True)
+
+# Platform event totals may exceed clicks. They are not invalid exports, but
+# they cannot drive the helper's binomial CVR inference; CTR remains readable.
+with tempfile.TemporaryDirectory(prefix="ad-creative-selftest-") as _tmp:
+    event_counts = Path(_tmp) / "event-counts.csv"
+    event_counts.write_text(
+        "variant,impressions,link_clicks,conversions,spend\n"
+        "control,1000,100,120,100\n"
+        "variant,1000,120,80,100\n",
+        encoding="utf-8",
+    )
+    code, out = run(["scripts/test_readout.py", str(event_counts)])
+    check(code == 2, f"non-binary CVR input exited {code}, expected 2")
+    check(
+        "unique binary-success model" in out,
+        "non-binary CVR input did not name the incompatible inference model",
+    )
+    code, out = run(["scripts/test_readout.py", str(event_counts), "--metric", "ctr"])
+    check(code == 0, f"valid CTR input was rejected because event counts exceed clicks ({code})")
 
 
 # --- 4. Material gap without significance: the false ship ---------------------
@@ -1319,7 +1351,8 @@ REAL_RUNS = [
 # The worked example also quotes the truncated-input refusal, which has no
 # checked-in file on purpose: a 15-row CSV is not sample data, it is a demo of a
 # gap. Recreate it here so its transcript is covered like every other one.
-_short = EX / ".selftest-transcript-short.csv"
+_short_dir = tempfile.TemporaryDirectory(prefix="ad-creative-selftest-")
+_short = Path(_short_dir.name) / "transcript-short.csv"
 _short.write_text(
     "".join(DAILY.read_text(encoding="utf-8").splitlines(keepends=True)[:16]),
     encoding="utf-8",
@@ -1355,7 +1388,40 @@ for raw in worked_text.splitlines():
         f"worked example quotes a line no script prints: {stripped!r}",
     )
 
-_short.unlink(missing_ok=True)
+# A totals row, a repeated variant and a nonsense metric, on input small enough
+# to count by hand: 100 of 2,000 against 150 of 2,000 is +50%, one comparison.
+_two = (
+    "variant,impressions,link_clicks,conversions,spend\n"
+    "control,100000,2000,100,2000\nB,100000,2000,150,2000\n"
+)
+with tempfile.TemporaryDirectory() as _tmp:
+    _csv = Path(_tmp) / "t.csv"
+    _csv.write_text(_two + "Total,200000,4000,250,4000\n", encoding="utf-8")
+    code, out = run(["scripts/test_readout.py", str(_csv)])
+    check(code == 0 and "+50.0%" in out and "1 non-control variant(s)" in out,
+          f"totals row counted as a variant: {out}")
+    _csv.write_text(_two + "B,100000,2000,150,2000\n", encoding="utf-8")
+    code, out = run(["scripts/test_readout.py", str(_csv)])
+    check(code != 0 and "more than one row" in out, f"repeated variant accepted: {out}")
+    for _bad in ("nan", "-200"):
+        _csv.write_text(
+            f"date,impressions,reach,link_clicks,spend\n2026-06-01,10000,5000,{_bad},100\n",
+            encoding="utf-8",
+        )
+        code, out = run(["scripts/fatigue_curve.py", str(_csv)])
+        check(code != 0 and "finite non-negative" in out, f"link_clicks={_bad} accepted: {out}")
+    # 45.123 is 45123 in a European export, and must not be read as 45.
+    for _script, _text in (
+        ("test_readout.py",
+         "variant,impressions,link_clicks,conversions\nA,45.123,1.234,90\nB,46.123,1.534,130\n"),
+        ("fatigue_curve.py",
+         "date,impressions,reach,link_clicks,spend\n2026-06-01,45.123,30.123,1.234,850\n"),
+    ):
+        _csv.write_text(_text, encoding="utf-8")
+        code, out = run([f"scripts/{_script}", str(_csv)])
+        check(code != 0 and "thousands separator" in out, f"{_script} read 45.123 as 45: {out}")
+
+_short_dir.cleanup()
 
 check(quoted >= 20, f"only {quoted} transcript lines checked; the gate is not covering the file")
 

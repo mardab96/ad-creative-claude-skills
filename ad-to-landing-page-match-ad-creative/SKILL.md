@@ -5,8 +5,8 @@ description: Compares one ad against the page it clicks through to and reports w
 
 # Ad To Landing Page Match
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 One ad, one destination, one verdict on whether the page keeps the ad's promise
 in the reader's first screen.
 

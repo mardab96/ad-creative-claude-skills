@@ -5,8 +5,8 @@ description: Takes one underperforming ad and locates the stage where it loses p
 
 # Losing Ad Diagnosis
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 
 A weak ad is usually rewritten at the wrong layer. The stage where people stop
 tells you which layer to touch, and rewriting any other layer is expensive

@@ -5,8 +5,8 @@ description: Reads finished ad copy before launch and flags unsourced numbers, u
 
 # Claim Safety Review
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 This is a pre-launch gate on wording. It flags exposure and routes restricted
 categories to the platform, and it is not legal advice or a policy ruling.
 
@@ -62,8 +62,9 @@ belongs to `ad-to-landing-page-match-ad-creative`.
 ## Decision rules
 
 - Factual claim with a named source supplied: `ship`.
-- Factual claim with no source: `rewrite` to remove the number, or
-  `approval_needed` if the user says the source exists but has not produced it.
+- Factual claim with no source: `needs_data`; do not rewrite a materially
+  dependent claim merely by removing its number. If the user says a source
+  exists but has not produced it, use `approval_needed`.
 - Bare superlative: `cut` under `claims.superlative_rule`. Offer one qualified
   alternative only if the qualification is something the user has evidenced.
 - Comparison with no date or no like-for-like basis: `rewrite`.

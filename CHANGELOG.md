@@ -2,6 +2,26 @@
 
 All notable changes to this pack. Dates are the day the change was made.
 
+## [1.3.0] - 2026-10-12
+
+Refresh.
+
+### Changed
+- README install block no longer copies `AGENTS.md`, `selftest.py` or `validate-skills.py` into `~/.claude/skills`.
+- Invariants that two skills cited from a repo-only file are now stated inside those skills.
+
+- Helper input guards now reject malformed metrics without inventing zeros; CVR inference names its required unique binary-outcome model, and fatigue comparisons reject duplicate, gapped, or edited windows.
+
+### Fixed
+- 2026-12-24: `test_readout.py` leaves out a `Total` row and says so. Before, it was read as a variant and raised the bar for every real variant. A variant on two rows stops the run.
+- 2026-12-24: `fatigue_curve.py` stops on a negative or `nan` metric instead of printing a decline from it.
+- 2026-12-24: both scripts stop on a count written `45.123` and ask for an export without separators. Before, a European thousands separator was read as a decimal point, so 45123 impressions became 45.
+- `scripts/selftest.py` no longer renames `references/ad-creative-thresholds.md` or writes scratch files into `examples/` while it runs. The "missing thresholds file" case now runs against a throwaway copy of the two helper scripts, and the other scratch CSVs live in temporary folders. Before, `scripts/validate-skills.py` (or a second self-test run in the same folder) could fail at random during the few seconds the real file was moved. What the test proves is unchanged: both helpers still refuse to run without a thresholds file and name it.
+
+### Renamed
+- `references/thresholds.md` is now `references/ad-creative-thresholds.md` and `references/output-standard.md` is now `references/ad-creative-output-standard.md`, because other packs ship files with the old names and a shared install overwrote one with another. Every skill, script, example and the README cite the new names; the numbers and wording inside are unchanged.
+- Upgrading: before deleting a `thresholds.md` or `output-standard.md` already in `~/.claude/skills/references/`, check which pack it came from (compare it with the file in each cloned pack, for example with `shasum`). Install the two renamed files next to it. Nothing here deletes the old ones for you.
+
 ## [1.2.0] - 2026-08-30
 
 Second revision the same day, after the two practitioner reviews were re-run

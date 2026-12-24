@@ -9,7 +9,7 @@ Every skill returns, in this order:
 1. Its own findings table, or its own produced copy where the skill writes
    rather than diagnoses.
 2. `What this could not see` - the limits that apply to this specific answer.
-   Cite `thresholds.md` (Reporting limits) rather than restating them.
+   Cite `ad-creative-thresholds.md` (Reporting limits) rather than restating them.
 3. `Missing data` - the exact export, screenshot or field that would change the
    answer, and which finding each one would firm up.
 4. `Approval gates` - what needs a human yes before anything is published or
@@ -29,7 +29,7 @@ Any skill whose output is copy a human could paste into an ad platform must:
   number, a comparison or an outcome carries `[claim: needs source]` until the
   user supplies one. A skill never invents a statistic, a customer name, a
   review, a price or a result, and never fills one in from the brand's
-  category. This is `claims.evidence_rule` in `thresholds.md`.
+  category. This is `claims.evidence_rule` in `ad-creative-thresholds.md`.
 - **Say what it did not write.** Name the variants it declined to produce and
   why: a restricted category, a claim with no evidence, a format the account
   has no asset for.

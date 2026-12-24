@@ -172,7 +172,7 @@ def overlap(a: set[str], b: set[str]) -> float:
 #      command never copies. A folder count says nothing about whether the
 #      paths inside a SKILL.md resolve.
 
-# Threshold values must appear in references/thresholds.md and NOWHERE else as
+# Threshold values must appear in references/ad-creative-thresholds.md and NOWHERE else as
 # a bare number next to their own subject. The list of protected values is built
 # from the thresholds file at run time rather than typed here.
 #
@@ -250,7 +250,7 @@ def without_transcripts(text: str) -> str:
 
     A fenced block in a worked example is a TRANSCRIPT: it is what a script
     printed, and a script prints threshold values because it read them from
-    thresholds.md. Requiring a transcript to cite a key instead of showing the
+    ad-creative-thresholds.md. Requiring a transcript to cite a key instead of showing the
     number would mean falsifying the transcript, which is the opposite of what
     the rest of this file enforces. Prose outside the fences is still checked.
     """
@@ -288,9 +288,9 @@ def protected_values(thresholds_text: str) -> dict[str, str]:
 
 def pack_gates(paths, root):
     problems = []
-    thresholds = root / "references" / "thresholds.md"
+    thresholds = root / "references" / "ad-creative-thresholds.md"
     if not thresholds.exists():
-        return ["references/thresholds.md is missing; every skill cites it"]
+        return ["references/ad-creative-thresholds.md is missing; every skill cites it"]
     # Parse the KEY COLUMN of the tables, not the whole file. Reading the whole
     # file made a deleted key stay "known" for as long as any row's prose
     # mentioned it, which is exactly what the row replacing a key does: it says
@@ -332,21 +332,22 @@ def pack_gates(paths, root):
                 continue
             problems.append(f"{rel}: cites unknown threshold key `{key}`")
 
-        # Protected values must not be restated outside thresholds.md.
+        # Protected values must not be restated outside ad-creative-thresholds.md.
         normalised = normalise(without_transcripts(text))
         for value, owner in protected.items():
             if value_restated(value, normalised):
                 problems.append(
                     f"{rel}: restates the value '{value}', which belongs to "
-                    f"`{owner}` in references/thresholds.md. Cite the key instead"
+                    f"`{owner}` in references/ad-creative-thresholds.md. Cite the key instead"
                 )
 
     # The same checks on every OTHER document in the pack. The glob above is
     # `*/SKILL.md`, so until this ran an auditor could append a key that does
     # not exist to AGENTS.md or README.md and the gate stayed green.
-    # Load-bearing: a skill cannot run correctly without these, so absence is a
-    # failure. AGENTS.md and the references are copied by the documented install.
-    required = [root / "AGENTS.md", root / "references" / "output-standard.md"]
+    # Required in the repo: absence is a failure. The references are copied by
+    # the documented install; AGENTS.md is the contributor guide and stays in the
+    # clone, so this validator is run from the clone, not from ~/.claude/skills.
+    required = [root / "AGENTS.md", root / "references" / "ad-creative-output-standard.md"]
     # Repo documentation: present in the repository, deliberately NOT copied by
     # the install command, so absence here means the validator is being run from
     # an installed tree rather than from the repo, and is not a defect.
@@ -382,7 +383,7 @@ def pack_gates(paths, root):
         #   the whole point of the document.
         # The drift these exemptions let in is covered elsewhere: selftest.py
         # asserts every transcript line and every figure-in-context in the worked
-        # example against what the scripts, which read thresholds.md at run time,
+        # example against what the scripts, which read ad-creative-thresholds.md at run time,
         # actually print. That is a real gate, but it covers the example and not
         # the README, so a stale figure in the README is a known blind spot.
         exempt = path.name in {"CHANGELOG.md", "README.md"} or path.parent.name == "examples"
@@ -392,7 +393,7 @@ def pack_gates(paths, root):
                 if value_restated(value, normalised):
                     problems.append(
                         f"{rel}: restates the value '{value}', which belongs to "
-                        f"`{owner}` in references/thresholds.md. Cite the key instead"
+                        f"`{owner}` in references/ad-creative-thresholds.md. Cite the key instead"
                     )
 
     # A threshold nobody cites is either dead weight or a rule somebody meant to
@@ -404,7 +405,7 @@ def pack_gates(paths, root):
             cited |= set(re.findall(r"`([a-z_]+\.[a-z_]+)`", path.read_text(encoding="utf-8")))
     for key in sorted(known_keys - cited):
         problems.append(
-            f"references/thresholds.md defines `{key}` and no skill, AGENTS.md or "
+            f"references/ad-creative-thresholds.md defines `{key}` and no skill, AGENTS.md or "
             "README.md cites it. Wire it in or delete it"
         )
 

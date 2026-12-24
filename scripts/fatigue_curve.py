@@ -6,7 +6,7 @@ nothing else. The verdict stays in the skill; this script only produces the
 numbers the verdict is applied to, because a model eyeballing a period-over-
 period rate change on twenty-eight rows of daily data gets it wrong quietly.
 
-Every threshold below is READ AT RUN TIME from `references/thresholds.md`
+Every threshold below is READ AT RUN TIME from `references/ad-creative-thresholds.md`
 rather than restated here, so that a value changed in that file changes the
 behaviour of this script. A missing or unparseable key stops the run with a
 message naming the key; there is no silent fallback default, because a silent
@@ -82,14 +82,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import re
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 REQUIRED = ["date", "impressions", "reach", "link_clicks", "spend"]
 
-THRESHOLDS_FILE = Path(__file__).resolve().parents[1] / "references" / "thresholds.md"
+THRESHOLDS_FILE = Path(__file__).resolve().parents[1] / "references" / "ad-creative-thresholds.md"
 
 
 # --- thresholds are read from the file, never restated here ------------------
@@ -133,28 +134,47 @@ def threshold_number(cells: dict[str, str], key: str, index: int = 0) -> float:
 
 
 def parse_rows(path: str) -> list[dict]:
-    with open(path, newline="", encoding="utf-8") as handle:
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         missing = [c for c in REQUIRED if c not in (reader.fieldnames or [])]
         if missing:
             raise SystemExit(f"missing column(s): {', '.join(missing)}")
         rows = []
         for line_no, raw in enumerate(reader, start=2):
+            label = (raw["date"] or "").strip().casefold()
+            if label in {"total", "totals", "grand total"} or label.startswith("total:"):
+                print(f"NOTE: totals row left out: row {line_no}", file=sys.stderr)
+                continue
             try:
-                rows.append(
-                    {
-                        "date": parse_date(raw["date"]),
-                        "impressions": float(raw["impressions"]),
-                        "reach": float(raw["reach"]),
-                        "link_clicks": float(raw["link_clicks"]),
-                        "spend": float(raw["spend"]),
-                    }
-                )
+                for key in ("impressions", "reach", "link_clicks"):
+                    # "45.123" is 45123 in a European export and 45.123 to float().
+                    if re.fullmatch(r"\d{1,3}(\.\d{3})+", (raw[key] or "").strip()):
+                        raise ValueError(
+                            f"{key} {raw[key].strip()} looks like a thousands "
+                            "separator; export without separators"
+                        )
+                row = {
+                    "date": parse_date(raw["date"]),
+                    "impressions": float(raw["impressions"]),
+                    "reach": float(raw["reach"]),
+                    "link_clicks": float(raw["link_clicks"]),
+                    "spend": float(raw["spend"]),
+                }
+                for key in ("impressions", "reach", "link_clicks", "spend"):
+                    if not math.isfinite(row[key]) or row[key] < 0:
+                        raise ValueError(f"{key} must be a finite non-negative number")
+                rows.append(row)
             except (ValueError, TypeError) as exc:
                 raise SystemExit(f"row {line_no}: {exc}") from exc
     if not rows:
         raise SystemExit("no data rows")
     rows.sort(key=lambda r: r["date"])
+    duplicates = [row["date"] for index, row in enumerate(rows[1:], start=1)
+                  if row["date"] == rows[index - 1]["date"]]
+    if duplicates:
+        raise SystemExit(
+            "duplicate daily date(s): " + ", ".join(str(day) for day in duplicates)
+        )
     return rows
 
 
@@ -346,8 +366,8 @@ def main() -> int:
         f"fatigue.cpm_rise_flag={cpm_rise_flag * 100:.0f}% "
         f"fatigue.refresh_floor={refresh_floor_days}d"
     )
-    print(f"rows: {len(rows)} days, {rows[0]['date']} to {rows[-1]['date']}")
-    print(f"window: {window} days versus the previous {window} (fatigue.window)")
+    print(f"rows: {len(rows)} daily rows, {rows[0]['date']} to {rows[-1]['date']}")
+    print(f"window: {window} calendar days versus the previous {window} (fatigue.window)")
     print()
 
     if len(rows) < needed:
@@ -357,6 +377,16 @@ def main() -> int:
         )
         print("This is a data gap, not a finding. Do not report it as a pass.")
         return 2
+    required_dates = [rows[-1]["date"] - timedelta(days=offset) for offset in range(needed)]
+    available_dates = {row["date"] for row in rows}
+    missing_dates = sorted(set(required_dates) - available_dates)
+    if missing_dates:
+        print(
+            "INCONCLUSIVE: the final comparison needs consecutive daily rows; "
+            "missing " + ", ".join(str(day) for day in missing_dates) + ". "
+            "No fatigue signal is computable."
+        )
+        return 2
 
     # --- fatigue.refresh_floor, checked against a real edit date -------------
     if args.last_edit:
@@ -364,6 +394,20 @@ def main() -> int:
             last_edit = parse_date(args.last_edit)
         except ValueError as exc:
             raise SystemExit(f"--last-edit: {exc}") from exc
+        comparison_start = rows[-needed]["date"]
+        if last_edit > rows[-1]["date"]:
+            print(
+                f"BLOCKED: --last-edit {last_edit} is after the final data date "
+                f"{rows[-1]['date']}. Correct the input."
+            )
+            return 2
+        if last_edit >= comparison_start:
+            print(
+                f"BLOCKED: the creative was changed on {last_edit} inside the "
+                f"comparison period {comparison_start}..{rows[-1]['date']}. "
+                "Both windows are contaminated; no fatigue signal is computed."
+            )
+            return 2
         days_since_edit = (rows[-1]["date"] - last_edit).days + 1
         if days_since_edit < refresh_floor_days:
             print(
@@ -413,7 +457,9 @@ def main() -> int:
     print(f"{'spend':<14}{current['spend']:>12,.2f}{prior['spend']:>12,.2f}{fmt_pct(spend_change):>12}")
     print(f"{'link CTR':<14}{fmt_rate(cur['ctr']):>12}{fmt_rate(pri['ctr']):>12}{fmt_pct(ctr_change):>12}")
     print(f"{'CPM':<14}{cur['cpm']:>12,.2f}{pri['cpm']:>12,.2f}{fmt_pct(cpm_change):>12}")
-    print(f"{'frequency':<14}{cur['frequency']:>12,.2f}{pri['frequency']:>12,.2f}{fmt_pct(freq_change):>12}")
+    current_frequency = "n/a" if cur["frequency"] is None else f"{cur['frequency']:.2f}"
+    prior_frequency = "n/a" if pri["frequency"] is None else f"{pri['frequency']:.2f}"
+    print(f"{'frequency':<14}{current_frequency:>12}{prior_frequency:>12}{fmt_pct(freq_change):>12}")
     if new_reach_current is not None:
         prior_text = "n/a" if new_reach_prior is None else f"{new_reach_prior:,.0f}"
         print(

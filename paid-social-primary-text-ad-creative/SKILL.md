@@ -5,7 +5,7 @@ description: Writes Meta and LinkedIn primary text, headline and link descriptio
 
 # Paid Social Primary Text
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here live in `../references/ad-creative-thresholds.md`.
 One angle per run. A batch mixing angles produces copy nobody can read a
 result from later.
 
@@ -24,8 +24,8 @@ funnel-stage-variants-ad-creative.
 ## Required input
 
 - The angle, written as one sentence naming the argument for acting, per the
-  denominator table in `thresholds.md`.
-- Platform and placement family: Meta feed, Meta reels, LinkedIn feed.
+  denominator table in `ad-creative-thresholds.md`.
+- Platform and placement family: Meta feed or LinkedIn feed.
 - Audience: who they are and what they already know about the advertiser.
 - The offer and the call to action, exactly as the destination states them.
 - Every claim the advertiser wants used, each with its source.

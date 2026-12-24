@@ -92,7 +92,7 @@ Two skills must not do their own maths.
   `test.concurrent_variant_cap`, `test.min_runtime`, `money.relevance_floor`
   and `money.budget_step_cap`.
 
-Both scripts parse those values out of `references/thresholds.md` at run time
+Both scripts parse those values out of `references/ad-creative-thresholds.md` at run time
 rather than carrying their own copies, so changing a number there changes the
 scripts. `scripts/selftest.py` asserts that agreement, which is the only version
 of the single-home claim that survives someone editing the file.
@@ -106,7 +106,7 @@ often enough to matter, and it is wrong quietly. Run the script.
 
 ## Thresholds
 
-`references/thresholds.md` is the only home for a number. A skill cites the
+`references/ad-creative-thresholds.md` is the only home for a number. A skill cites the
 key. A script names, in its docstring, the keys it implements and the skill
 that owns the verdict. `scripts/validate-skills.py` fails the pack if a skill
 restates a pinned value, cites a key that does not exist, or cites a relative
@@ -166,7 +166,7 @@ worth knowing before applying a threshold as written.
 - **B2B lead generation.** Volume is the constraint. Most ad sets never reach
   `test.volume_floor` on conversions inside `test.min_runtime`, so readouts run
   on `test.click_floor` instead. Read the confidence rule in
-  `references/output-standard.md` exactly as written and do not soften it
+  `references/ad-creative-output-standard.md` exactly as written and do not soften it
   here: a variant under `test.volume_floor` is `low` on the conversion
   question, always. What the click floor buys is the right to state a
   CLICK-SIDE finding at `medium`, on the click-side question only, and to say

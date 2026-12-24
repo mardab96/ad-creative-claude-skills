@@ -5,7 +5,7 @@ description: Builds a full Responsive Search Ad asset set for one Google Ads ad 
 
 # Search Headline Set
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here live in `../references/ad-creative-thresholds.md`.
 This skill produces search assets for one ad group at a time, because pinning
 and duplication are only judgeable against a single keyword set.
 
@@ -23,7 +23,9 @@ funnel-stage-variants-ad-creative.
 ## Required input
 
 - Ad group name and its keyword list, with match types.
-- The destination URL, and the text of its first heading and first paragraph.
+- The destination URL; the text of its first heading and first paragraph; and
+  an above-fold desktop/mobile capture or permission to inspect the rendered
+  page.
 - The offer as it exists today: price, trial, guarantee, delivery promise.
 - Any claim the advertiser wants used, with its source.
 - Legal or brand constraints: forbidden words, mandatory disclaimers.

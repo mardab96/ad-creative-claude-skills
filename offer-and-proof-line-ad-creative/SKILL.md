@@ -5,7 +5,7 @@ description: Converts a vague benefit into a stated offer, the single proof that
 
 # Offer And Proof Line
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here live in `../references/ad-creative-thresholds.md`.
 Most creative that fails does not fail on wording. It fails because nothing
 specific was promised, nothing supported the promise, and nothing reduced the
 risk of acting.
@@ -31,6 +31,9 @@ audience temperatures, which is funnel-stage-variants-ad-creative.
   customer with permission, a public review.
 - The category, checked against `claims.restricted_topics`.
 - Who can approve a guarantee or a refund promise.
+- The exact destination URL, including relevant parameters, plus an above-fold
+  capture or permission to inspect the rendered page. Without it, the
+  page-match decision is `needs_data`.
 
 ## Analysis workflow
 

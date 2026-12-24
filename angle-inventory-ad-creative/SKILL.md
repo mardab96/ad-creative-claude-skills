@@ -5,8 +5,8 @@ description: Inventories the distinct arguments an account has genuinely put in 
 
 # Angle Inventory
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here
-live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here
+live in `../references/ad-creative-thresholds.md`.
 The deliverable is a coverage map: which arguments exist, which are duplicates
 wearing new art, and which gaps are worth filling.
 
@@ -33,13 +33,15 @@ serving today. It does not rank creatives or issue production instructions
 - First and last served date per ad.
 - Format and aspect ratio per ad, to read against `coverage.formats_per_angle`
   and `coverage.ratio_set`.
-- Optional: spend and conversions per ad, used only to mark which angles were
-  ever given a readable chance.
+- Optional: spend, impressions, link clicks, and conversions per ad. Spend is
+  required when reading `coverage.stale_spend_share`; impressions and link
+  clicks are required when judging a CTR-based tested status. Without the
+  applicable fields, those findings are `needs_data`.
 
 ## Analysis workflow
 
 1. Write each ad's angle as one sentence in the buyer's terms, using the
-   definition of angle fixed in `thresholds.md`. Format, offer and visual are not
+   definition of angle fixed in `ad-creative-thresholds.md`. Format, offer and visual are not
    angles and are recorded in separate columns.
 2. Collapse duplicates. Two angle sentences are one angle under
    `coverage.angle_distinctness` when they share their main claim AND their

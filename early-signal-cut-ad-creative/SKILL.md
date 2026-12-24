@@ -5,7 +5,7 @@ description: Decides which newly launched creatives to cut in their first days o
 
 # Early Signal Cut
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here live in `../references/ad-creative-thresholds.md`.
 
 Every verdict here is `low` confidence by definition, and that is the point
 rather than a caveat. A buyer shipping dozens of creatives a month gets
@@ -137,34 +137,16 @@ days live, so `delivery.starved_flag` fires on all six: `cut` at `low`, ON the
 cut list, because the platform looked at each of them repeatedly and kept
 deciding not to spend.
 
-Bands. The 15 to 30 second band holds seven survivors, A, B, C and four of the
-starved six, which clears `early.median_stability_floor`. Band hook rates are
-0.130, 0.200, 0.220, 0.240, 0.260, 0.280 and 0.300, so the median is 0.240 and
-`early.hook_rate` triggers at 0.144. Band hold rates are 0.150, 0.280, 0.300,
-0.350, 0.360, 0.400 and 0.440, so the median is 0.350 and `early.hold_rate`
-triggers at 0.210.
+Bands. The 15 to 30 second band holds only A, B and C after steps 1 and 2.
+That is below `early.median_stability_floor`, so neither hook nor hold has a
+stable same-duration median. All three hook/hold reads are `needs_data`; none
+is cut on those signals. The six starved creatives cannot be added back to
+manufacture a median because the workflow already removed them from it.
 
-Creative A: 16,120 three-second plays over 124,000 impressions is 0.130, under
-0.144, so hook fails. 5,642 fifty-per-cent plays over 16,120 three-second plays
-is 0.350, above 0.210, so hold passes. Failing element: the opening alone. `cut`,
-rewrite the first seconds and keep the rest.
-
-Creative B: 26,520 over 102,000 is 0.260 and hook passes. 3,978 over 26,520 is
-0.150, under 0.210, so hold fails. Failing element: everything after the
-opening. `cut`, keep the hook, rebuild the body. Reporting A and B as one finding
-would have produced two identical, wrong briefs.
-
-Creative C: 0.300 hook and 0.440 hold, both above trigger. No cut.
-
-The under-15-second band holds only two survivors, both from the starved six,
-which is below `early.median_stability_floor`. Hook and hold there are
-`needs_data` and no cut fires on them; that refusal is stated rather than papered
-over with a two-creative median. `early.cost_multiple` runs against the whole ad
-set instead, and the output says it did: ad set median cost per outbound click
-1.80, so the trigger is 4.50. The 11-second creative spent 118 for 22 outbound
-clicks, which is 5.36, and fires. The 13-second creative spent 115 for 41
-outbound clicks, which is 2.80, and does not. Both are cut anyway under
-`delivery.starved_flag`, one on two grounds and one on one.
+The under-15-second band has no eligible survivor after the delivery
+exclusions, so it also has no hook or hold read. The six starved creatives
+remain `cut` at `low` only under `delivery.starved_flag`; the output does not
+invent a median or a second early-signal ground for them.
 
 Ranking: only A, B and C clear `delivery.ranking_floor`, so only those three may
 be compared with each other or handed to a brief. The eight cuts are decisions,

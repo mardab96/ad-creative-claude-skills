@@ -5,7 +5,7 @@ description: Takes one angle that is already proven and rewrites it three ways, 
 
 # Funnel Stage Variants
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here live in `../references/ad-creative-thresholds.md`.
 The point of this skill is continuity. A retargeting ad that argues a different
 case than the cold ad the viewer already saw restarts the sale instead of
 closing it.
@@ -30,6 +30,10 @@ to a keyword set, which is search-headline-set-ad-creative.
   actually did to enter it.
 - The offer at each stage, if it differs, and who approved the difference.
 - Any claim used in the current copy, with its source.
+- For each stage, the exact destination URL and an above-fold capture or
+  permission to inspect the rendered page.
+- Platform and target country or countries when restricted-topic routing may
+  apply.
 
 ## Analysis workflow
 

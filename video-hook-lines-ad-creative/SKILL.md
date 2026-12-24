@@ -5,7 +5,7 @@ description: Writes and ranks the opening of a video ad as three synchronised pa
 
 # Video Hook Lines
 
-Shared quality bar: `../references/output-standard.md`. All numbers cited here live in `../references/thresholds.md`.
+Shared quality bar: `../references/ad-creative-output-standard.md`. All numbers cited here live in `../references/ad-creative-thresholds.md`.
 The hook is three things happening at once and they are judged together. A
 strong spoken line over a shot that shows nothing is a weak hook.
 
@@ -29,7 +29,9 @@ funnel stages at once, which is funnel-stage-variants-ad-creative.
 - What footage or assets actually exist. Shots that must be produced are
   flagged, not assumed.
 - The claims available with their sources, and any brand or legal constraint.
-- Existing hook performance if there is any: retention curve, thumbstop rate.
+- When an existing-hook retention read is requested: video length,
+  impressions, spend, target CPA, 3-second plays, the pinned-percentage play
+  count, and comparable fields for enough creatives in the same duration band.
 
 ## Analysis workflow
 

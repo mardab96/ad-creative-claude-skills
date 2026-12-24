@@ -81,28 +81,42 @@ only two of the sixteen skills call them.
 
 ```bash
 git clone https://github.com/mardab96/ad-creative-claude-skills.git
-mkdir -p ~/.claude/skills
+mkdir -p ~/.claude/skills/scripts
 cp -r ad-creative-claude-skills/*-ad-creative \
       ad-creative-claude-skills/references \
-      ad-creative-claude-skills/scripts \
       ad-creative-claude-skills/examples \
-      ad-creative-claude-skills/AGENTS.md \
       ~/.claude/skills/
+cp ad-creative-claude-skills/scripts/fatigue_curve.py \
+   ad-creative-claude-skills/scripts/test_readout.py \
+   ~/.claude/skills/scripts/
 ```
 
-Four of those lines are not optional and it is worth knowing why:
+Three of those blocks are not optional and it is worth knowing why:
 
 - `references` holds every number the skills cite. Without it the thresholds do
   not resolve and the skills fall back to inventing values, which is the exact
   failure they exist to prevent.
-- `scripts` is called by two skills and run by the self-test.
-- `AGENTS.md` holds how the skills compose, including the rule that a failed
-  claim safety review blocks everything downstream of it. Without it you have
-  sixteen prompts rather than a system.
+- `scripts/fatigue_curve.py` and `scripts/test_readout.py` are the two helpers
+  that two skills call. The self-test and the validator are not copied: you run
+  them from the cloned folder (see below), so they never overwrite another
+  pack's files in `~/.claude/skills/`.
 - `examples` holds the sample exports the worked example runs against.
+
+`AGENTS.md` stays in the cloned repo. It is the contributor guide. Every rule a
+skill needs at run time, including the rule that a failed claim safety review
+blocks everything downstream of it, is written inside the skills themselves, so
+the installed folders work without it.
 
 Start a new Claude Code session afterwards. Skills activate on their own when
 the conversation matches their description.
+
+**Upgrading from an earlier install.** This version renames `references/thresholds.md` to `references/ad-creative-thresholds.md` and `references/output-standard.md` to `references/ad-creative-output-standard.md`. Several packs in this series used the plain names, and a shared `~/.claude/skills/references/` kept whichever pack was installed last. The `cp` commands above add the new files and remove nothing, so older `thresholds.md` and `output-standard.md` files stay in place. Do not delete them blindly: they may belong to another pack or be your own edits. Other packs in this series (Landing Pages, LinkedIn, GTM, B2B, Marketing Workflows, Codex Sol) still ship their own `references/output-standard.md`, so keep that file if you use any of them.
+
+Check each old file, with `thresholds.md` and then `output-standard.md` in place of `FILE`:
+
+1. Hash the installed file: `shasum -a 256 ~/.claude/skills/references/FILE`.
+2. Hash this pack's earlier copy from the repo history: `git -C ad-creative-claude-skills show $(git -C ad-creative-claude-skills rev-list -1 HEAD -- references/FILE)~1:references/FILE | shasum -a 256`.
+3. Same hash: it is this pack's earlier file and this pack no longer cites it, so you may delete it by hand. Different hash, or you edited it: keep it, or move it to a backup folder.
 
 ### Other clients
 
@@ -112,7 +126,7 @@ keeping `references/` and `scripts/` as siblings of the skill folders.
 ## How thresholds work
 
 Every number in this pack lives in exactly one place:
-`references/thresholds.md`. Skills cite it by key rather than restating the
+`references/ad-creative-thresholds.md`. Skills cite it by key rather than restating the
 value, so a threshold cannot drift between skills. The pack validator fails the
 build if a skill restates a pinned value instead of citing its key.
 
@@ -124,7 +138,7 @@ Each entry is tagged:
   account's own history, and say which one you moved and why.
 
 Skills cite the key, not the value, so you will not see tags inside a skill.
-Follow the key into `references/thresholds.md` and the tag is there. If you
+Follow the key into `references/ad-creative-thresholds.md` and the tag is there. If you
 find a bare number in a skill's decision rules with no key behind it, that is a
 bug. Open an issue.
 
@@ -207,14 +221,18 @@ nobody names is a wrong answer with a confident tone.
 
 ## Running the gates yourself
 
+Run these from inside the cloned folder. The installer above does not copy them
+into `~/.claude/skills/`, because other packs ship files with the same names.
+
 ```bash
+cd ad-creative-claude-skills
 python3 scripts/validate-skills.py   # structure, unique triggers, threshold citations
 python3 scripts/selftest.py          # scripts, thresholds, samples and worked example agree
 ```
 
 `selftest.py` earns its name by testing things a script cannot test about
 itself. It recomputes the worked example's arithmetic by a second algebraic
-route and asserts the scripts agree. It re-parses `references/thresholds.md`
+route and asserts the scripts agree. It re-parses `references/ad-creative-thresholds.md`
 independently and asserts both scripts resolved the same values, so changing a
 number there turns the suite red instead of silently changing the code and its
 test together. It asserts every transcript line quoted in the worked example is
